@@ -1,12 +1,13 @@
 package com.example.listviewagenda;
 
-import android.content.Context;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.ListView;
@@ -21,11 +22,9 @@ import androidx.core.view.WindowInsetsCompat;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final String COLUMNES = "_id, nom, cognom, adreca, telefon, email, data_naixement, empresa, notes";
-
     private ContactesDB helper;
     private SQLiteDatabase db;
-    private AdaptadorContactes adaptador;
+    private SimpleCursorAdapter adaptador;
     private long idSeleccionat = -1;
 
     @Override
@@ -41,14 +40,62 @@ public class MainActivity extends AppCompatActivity {
             idSeleccionat = savedInstanceState.getLong("id", -1);
         }
 
-        adaptador = new AdaptadorContactes(this, consultar());
+        adaptador = new SimpleCursorAdapter(this,
+                R.layout.listitem_contacte,
+                consultar(),
+                new String[]{"nom", "telefon", "email"},
+                new int[]{R.id.lblNom, R.id.lblTelefon, R.id.lblEmail},
+                0) {
+
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                View item = super.getView(position, convertView, parent);
+
+                Cursor cursor = (Cursor) getItem(position);
+                String nom = cursor.getString(cursor.getColumnIndexOrThrow("nom"));
+                String cognom = cursor.getString(cursor.getColumnIndexOrThrow("cognom"));
+                String telefon = cursor.getString(cursor.getColumnIndexOrThrow("telefon"));
+                String email = cursor.getString(cursor.getColumnIndexOrThrow("email"));
+
+                TextView lblNom = item.findViewById(R.id.lblNom);
+                ImageButton btnEditar = item.findViewById(R.id.btnEditar);
+                ImageButton btnEsborrar = item.findViewById(R.id.btnEsborrar);
+                ImageButton btnTrucar = item.findViewById(R.id.btnTrucar);
+                ImageButton btnCorreu = item.findViewById(R.id.btnCorreu);
+
+                lblNom.setText(nom + " " + cognom);
+
+                btnEditar.setOnClickListener(v -> {
+                    obrirContacte(ContacteActivity.MODIFICAR, position);
+                });
+
+                btnEsborrar.setOnClickListener(v -> {
+                    obrirContacte(ContacteActivity.ESBORRAR, position);
+                });
+
+                btnTrucar.setOnClickListener(v -> {
+                    Intent intent = new Intent(Intent.ACTION_DIAL);
+                    intent.setData(Uri.parse("tel:" + telefon));
+                    startActivity(intent);
+                });
+
+                btnCorreu.setOnClickListener(v -> {
+                    Intent intent = new Intent(Intent.ACTION_SENDTO);
+                    intent.setData(Uri.parse("mailto:" + email));
+                    startActivity(intent);
+                });
+
+                return item;
+            }
+        };
+
         ListView contactes = findViewById(R.id.contactes);
         Button btnAfegir = findViewById(R.id.btnAfegir);
 
         contactes.setAdapter(adaptador);
 
         contactes.setOnItemClickListener((parent, view, position, id) -> {
-            obrirContacte(ContacteActivity.VEURE, id);
+            obrirContacte(ContacteActivity.VEURE, position);
         });
 
         btnAfegir.setOnClickListener(v -> {
@@ -63,24 +110,24 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private Cursor consultar() {
-        return db.rawQuery("SELECT " + COLUMNES + " FROM contactes ORDER BY _id", null);
+        return db.rawQuery("SELECT * FROM contactes ORDER BY _id", null);
     }
 
-    private Contacte consultarContacte(long id) {
-        try (Cursor cursor = db.rawQuery("SELECT " + COLUMNES + " FROM contactes WHERE _id = ?", new String[]{String.valueOf(id)})) {
-            if (!cursor.moveToFirst()) {
-                return null;
-            }
-            return new Contacte(cursor.getInt(cursor.getColumnIndexOrThrow("_id")), cursor.getString(cursor.getColumnIndexOrThrow("nom")), cursor.getString(cursor.getColumnIndexOrThrow("cognom")), cursor.getString(cursor.getColumnIndexOrThrow("adreca")), cursor.getString(cursor.getColumnIndexOrThrow("telefon")), cursor.getString(cursor.getColumnIndexOrThrow("email")), cursor.getString(cursor.getColumnIndexOrThrow("data_naixement")), cursor.getString(cursor.getColumnIndexOrThrow("empresa")), cursor.getString(cursor.getColumnIndexOrThrow("notes")));
-        }
-    }
-
-    private void obrirContacte(int mode, long id) {
-        idSeleccionat = id;
+    private void obrirContacte(int mode, int position) {
         Intent intent = new Intent(this, ContacteActivity.class);
         intent.putExtra("mode", mode);
-        if (id != -1) {
-            intent.putExtra("contacte", consultarContacte(id));
+        if (position >= 0) {
+            Cursor cursor = (Cursor) adaptador.getItem(position);
+            idSeleccionat = adaptador.getItemId(position);
+            intent.putExtra("contacte", new Contacte(
+                    cursor.getString(cursor.getColumnIndexOrThrow("nom")),
+                    cursor.getString(cursor.getColumnIndexOrThrow("cognom")),
+                    cursor.getString(cursor.getColumnIndexOrThrow("adreca")),
+                    cursor.getString(cursor.getColumnIndexOrThrow("telefon")),
+                    cursor.getString(cursor.getColumnIndexOrThrow("email")),
+                    cursor.getString(cursor.getColumnIndexOrThrow("data_naixement")),
+                    cursor.getString(cursor.getColumnIndexOrThrow("empresa")),
+                    cursor.getString(cursor.getColumnIndexOrThrow("notes"))));
         }
         startActivityForResult(intent, mode);
     }
@@ -93,16 +140,26 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        String[] seleccionat = new String[]{String.valueOf(idSeleccionat)};
+        if (requestCode == ContacteActivity.ESBORRAR) {
+            db.delete("contactes", "_id = ?", new String[]{String.valueOf(idSeleccionat)});
+        } else if (requestCode == ContacteActivity.AFEGIR || requestCode == ContacteActivity.MODIFICAR) {
+            Contacte contacte = (Contacte) data.getSerializableExtra("contacte");
 
-        if (requestCode == ContacteActivity.AFEGIR) {
-            Contacte nou = (Contacte) data.getSerializableExtra("contacte");
-            db.insert("contactes", null, ContactesDB.valors(nou));
-        } else if (requestCode == ContacteActivity.MODIFICAR) {
-            Contacte modificat = (Contacte) data.getSerializableExtra("contacte");
-            db.update("contactes", ContactesDB.valors(modificat), "_id = ?", seleccionat);
-        } else if (requestCode == ContacteActivity.ESBORRAR) {
-            db.delete("contactes", "_id = ?", seleccionat);
+            ContentValues valors = new ContentValues();
+            valors.put("nom", contacte.getNom());
+            valors.put("cognom", contacte.getCognom());
+            valors.put("adreca", contacte.getAdreca());
+            valors.put("telefon", contacte.getTelefon());
+            valors.put("email", contacte.getEmail());
+            valors.put("data_naixement", contacte.getDataNaixement());
+            valors.put("empresa", contacte.getEmpresa());
+            valors.put("notes", contacte.getNotes());
+
+            if (requestCode == ContacteActivity.AFEGIR) {
+                db.insert("contactes", null, valors);
+            } else {
+                db.update("contactes", valors, "_id = ?", new String[]{String.valueOf(idSeleccionat)});
+            }
         }
 
         adaptador.changeCursor(consultar());
@@ -116,54 +173,8 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        if (adaptador != null) adaptador.changeCursor(null);
-        if (helper != null) helper.close();
+        adaptador.changeCursor(null);
+        helper.close();
         super.onDestroy();
-    }
-
-    class AdaptadorContactes extends SimpleCursorAdapter {
-
-        public AdaptadorContactes(Context context, Cursor cursor) {
-            super(context, R.layout.listitem_contacte, cursor, new String[]{"nom", "telefon", "email"}, new int[]{R.id.lblNom, R.id.lblTelefon, R.id.lblEmail}, 0);
-        }
-
-        @Override
-        public void bindView(View item, Context context, Cursor cursor) {
-            super.bindView(item, context, cursor);
-
-            long id = cursor.getLong(cursor.getColumnIndexOrThrow("_id"));
-            String nom = cursor.getString(cursor.getColumnIndexOrThrow("nom"));
-            String cognom = cursor.getString(cursor.getColumnIndexOrThrow("cognom"));
-            String telefon = cursor.getString(cursor.getColumnIndexOrThrow("telefon"));
-            String email = cursor.getString(cursor.getColumnIndexOrThrow("email"));
-
-            TextView lblNom = item.findViewById(R.id.lblNom);
-            ImageButton btnEditar = item.findViewById(R.id.btnEditar);
-            ImageButton btnEsborrar = item.findViewById(R.id.btnEsborrar);
-            ImageButton btnTrucar = item.findViewById(R.id.btnTrucar);
-            ImageButton btnCorreu = item.findViewById(R.id.btnCorreu);
-
-            lblNom.setText(nom + " " + cognom);
-
-            btnEditar.setOnClickListener(v -> {
-                obrirContacte(ContacteActivity.MODIFICAR, id);
-            });
-
-            btnEsborrar.setOnClickListener(v -> {
-                obrirContacte(ContacteActivity.ESBORRAR, id);
-            });
-
-            btnTrucar.setOnClickListener(v -> {
-                Intent intent = new Intent(Intent.ACTION_DIAL);
-                intent.setData(Uri.parse("tel:" + telefon));
-                startActivity(intent);
-            });
-
-            btnCorreu.setOnClickListener(v -> {
-                Intent intent = new Intent(Intent.ACTION_SENDTO);
-                intent.setData(Uri.parse("mailto:" + email));
-                startActivity(intent);
-            });
-        }
     }
 }
