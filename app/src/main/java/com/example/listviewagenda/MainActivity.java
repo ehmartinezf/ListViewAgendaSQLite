@@ -21,13 +21,12 @@ import androidx.core.view.WindowInsetsCompat;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final String COLUMNES =
-            "_id, nom, cognom, adreca, telefon, email, data_naixement, empresa, notes";
+    private static final String COLUMNES = "_id, nom, cognom, adreca, telefon, email, data_naixement, empresa, notes";
 
     private ContactesDB helper;
     private SQLiteDatabase db;
     private AdaptadorContactes adaptador;
-    private long idSeleccionat = -1; // -1 significa que no hi ha cap contacte seleccionat.
+    private long idSeleccionat = -1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -68,21 +67,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private Contacte consultarContacte(long id) {
-        try (Cursor cursor = db.rawQuery("SELECT " + COLUMNES + " FROM contactes WHERE _id = ?",
-                new String[]{String.valueOf(id)})) {
+        try (Cursor cursor = db.rawQuery("SELECT " + COLUMNES + " FROM contactes WHERE _id = ?", new String[]{String.valueOf(id)})) {
             if (!cursor.moveToFirst()) {
                 return null;
             }
-            return new Contacte(
-                    cursor.getInt(cursor.getColumnIndexOrThrow("_id")),
-                    cursor.getString(cursor.getColumnIndexOrThrow("nom")),
-                    cursor.getString(cursor.getColumnIndexOrThrow("cognom")),
-                    cursor.getString(cursor.getColumnIndexOrThrow("adreca")),
-                    cursor.getString(cursor.getColumnIndexOrThrow("telefon")),
-                    cursor.getString(cursor.getColumnIndexOrThrow("email")),
-                    cursor.getString(cursor.getColumnIndexOrThrow("data_naixement")),
-                    cursor.getString(cursor.getColumnIndexOrThrow("empresa")),
-                    cursor.getString(cursor.getColumnIndexOrThrow("notes")));
+            return new Contacte(cursor.getInt(cursor.getColumnIndexOrThrow("_id")), cursor.getString(cursor.getColumnIndexOrThrow("nom")), cursor.getString(cursor.getColumnIndexOrThrow("cognom")), cursor.getString(cursor.getColumnIndexOrThrow("adreca")), cursor.getString(cursor.getColumnIndexOrThrow("telefon")), cursor.getString(cursor.getColumnIndexOrThrow("email")), cursor.getString(cursor.getColumnIndexOrThrow("data_naixement")), cursor.getString(cursor.getColumnIndexOrThrow("empresa")), cursor.getString(cursor.getColumnIndexOrThrow("notes")));
         }
     }
 
@@ -116,7 +105,6 @@ public class MainActivity extends AppCompatActivity {
             db.delete("contactes", "_id = ?", seleccionat);
         }
 
-        // Tornem a consultar la base de dades per refrescar la llista
         adaptador.changeCursor(consultar());
     }
 
@@ -136,19 +124,13 @@ public class MainActivity extends AppCompatActivity {
     class AdaptadorContactes extends SimpleCursorAdapter {
 
         public AdaptadorContactes(Context context, Cursor cursor) {
-            super(context,
-                    R.layout.listitem_contacte,
-                    cursor,
-                    new String[]{"nom", "telefon", "email"},
-                    new int[]{R.id.lblNom, R.id.lblTelefon, R.id.lblEmail},
-                    0);
+            super(context, R.layout.listitem_contacte, cursor, new String[]{"nom", "telefon", "email"}, new int[]{R.id.lblNom, R.id.lblTelefon, R.id.lblEmail}, 0);
         }
 
         @Override
         public void bindView(View item, Context context, Cursor cursor) {
             super.bindView(item, context, cursor);
 
-            // El cursor es mou, per això guardem les dades d'aquesta fila
             long id = cursor.getLong(cursor.getColumnIndexOrThrow("_id"));
             String nom = cursor.getString(cursor.getColumnIndexOrThrow("nom"));
             String cognom = cursor.getString(cursor.getColumnIndexOrThrow("cognom"));

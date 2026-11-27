@@ -86,15 +86,7 @@ public class ContacteActivity extends AppCompatActivity {
                     return;
                 }
 
-                Contacte resultat = new Contacte(
-                        nom,
-                        etCognom.getText().toString().trim(),
-                        etAdreca.getText().toString().trim(),
-                        etTelefon.getText().toString().trim(),
-                        etEmail.getText().toString().trim(),
-                        etDataNaixement.getText().toString().trim(),
-                        etEmpresa.getText().toString().trim(),
-                        etNotes.getText().toString().trim());
+                Contacte resultat = new Contacte(nom, etCognom.getText().toString().trim(), etAdreca.getText().toString().trim(), etTelefon.getText().toString().trim(), etEmail.getText().toString().trim(), etDataNaixement.getText().toString().trim(), etEmpresa.getText().toString().trim(), etNotes.getText().toString().trim());
 
                 if (contacte != null) {
                     resultat.setId(contacte.getId());

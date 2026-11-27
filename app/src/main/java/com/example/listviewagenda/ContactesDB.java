@@ -11,21 +11,10 @@ public class ContactesDB extends SQLiteOpenHelper {
         super(context, "contactes.db", null, 1);
     }
 
-    // Només s'executa la primera vegada, quan encara no existeix la base de dades
     @Override
     public void onCreate(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE contactes (" +
-                "_id INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                "nom TEXT NOT NULL, " +
-                "cognom TEXT, " +
-                "adreca TEXT, " +
-                "telefon TEXT, " +
-                "email TEXT, " +
-                "data_naixement TEXT, " +
-                "empresa TEXT, " +
-                "notes TEXT)");
+        db.execSQL("CREATE TABLE contactes (" + "_id INTEGER PRIMARY KEY AUTOINCREMENT, " + "nom TEXT NOT NULL, " + "cognom TEXT, " + "adreca TEXT, " + "telefon TEXT, " + "email TEXT, " + "data_naixement TEXT, " + "empresa TEXT, " + "notes TEXT)");
 
-        // Contactes inicials
         inserirInicial(db, new Contacte("Juan", "García", "Calle Mayor 12", "600123456", "juan@gmail.com", "15/03/1990", "Google", "Amigo"));
         inserirInicial(db, new Contacte("María", "López", "Calle Barcelona 25", "611234567", "maria@gmail.com", "20/06/1995", "Microsoft", "Compañera de trabajo"));
         inserirInicial(db, new Contacte("Pedro", "Martínez", "Avenida Cataluña 8", "622345678", "pedro@gmail.com", "10/01/1988", "Amazon", "Vecino"));
@@ -38,7 +27,6 @@ public class ContactesDB extends SQLiteOpenHelper {
         throw new IllegalStateException("Migració pendent");
     }
 
-    // L'_id no s'hi posa perquè el genera la base de dades
     public static ContentValues valors(Contacte contacte) {
         ContentValues valors = new ContentValues();
         valors.put("nom", contacte.getNom());
